@@ -1029,6 +1029,7 @@ function alatMonitor(R, ms){
     pb:   {n:'Pendapatan vs biaya', note:'Alat utama saja (alat bantu tidak punya pendapatan). Hijau = pendapatan, merah = biaya.'},
     biaya:{n:'Biaya per alat', v:x => x.biaya, f:rp, note:'Sparepart + BBM + Lumpsum SLA.'},
     bteu: {n:'Biaya per TEUs', v:x => aTeu(x) ? x.biaya/aTeu(x) : null, f:rp, avg:[x => x.biaya, aTeu], note:'Biaya alat ÷ TEUs yang dikerjakan alat itu.'},
+    bbox: {n:'Biaya per box', v:x => aBox(x) ? x.biaya/aBox(x) : null, f:rp, avg:[x => x.biaya, aBox], note:'Biaya alat ÷ box yang dikerjakan alat itu.'},
     lteu: {n:'Liter BBM per TEUs', v:x => aTeu(x) && x.bbL ? x.bbL/aTeu(x) : null, f:v => dec(v,2)+' L', avg:[x => x.bbL, aTeu], note:'Liter BBM alat ÷ TEUs yang dikerjakan alat itu.'},
     lbox: {n:'Liter BBM per box', v:x => aBox(x) && x.bbL ? x.bbL/aBox(x) : null, f:v => dec(v,2)+' L', avg:[x => x.bbL, aBox], note:'Liter BBM alat ÷ box yang dikerjakan alat itu.'}};
   const m = M[met];
