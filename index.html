@@ -1647,15 +1647,24 @@ P.ehm.after = () => {
 
 /* ---------- SLA ---------- */
 P.sla = () => {
-  let h = tabs([['input','Availability & biaya'],['rekap','Rekap per terminal']]);
+  let h = tabs([['input','Availability & biaya'],['upload','Upload report SIGAP'],['rekap','Rekap per terminal']]);
   const terms = termsSel();
-  if (curTab()==='input') {
+  if (curTab()==='upload' && !canEdit()) h += `<div class="note">Hanya admin yang dapat meng-upload availability.</div>`;
+  else if (curTab()==='upload') {
+    const ts = TERMS.filter(t => isPusat() || t.k===UI.rterm);
+    h += `<div class="card"><h3>Upload REPORT PERFORMANCE (SIGAP)</h3>
+      <div class="row" style="flex-wrap:wrap;gap:10px;align-items:flex-end"><label class="ctl">Terminal<select id="avT">${ts.map(t => `<option value="${t.k}" ${t.k===(UI.avT||terms[0])?'selected':''}>${t.k} · ${esc(t.n)}</option>`).join('')}</select></label>
+      <label class="ctl">Periode laporan<select id="avB">${MONTHS.map(m => `<option value="${m}" ${m===UI.bln?'selected':''}>${BLN[m-1]} ${YEAR}</option>`).join('')}</select></label>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="avEhm" checked> Isi juga jam operasi EHM bulanan dari kolom "Jam Operasi" (hanya yang masih kosong)</label></div>
+      <div class="note" style="margin-top:10px">Ekspor dari SIGAP → <b>Report Performance</b>, lalu upload file Excel-nya apa adanya. Kolom yang dibaca: <b>Code Alat</b>, <b>Nama Alat</b>, <b>Availability Contract</b>, dan <b>Jam Operasi (Jam)</b>. Kode seperti <code>009-010-HDT-04</code>, <code>IPC-010-RTG-01</code>, <code>EX-010-RTG-05</code> dikenali otomatis; yang tidak cocok bisa dipetakan di pratinjau.</div>
+      <label class="drop" style="display:block;margin-top:10px;cursor:pointer">Seret file ke sini atau <u>pilih file</u><input type="file" id="avF" accept=".xlsx,.xls" style="display:none"></label><div id="avRes"></div></div>`;
+  } else if (curTab()==='input') {
     const rows = Object.values(ALAT).filter(a => terms.includes(a.t) && a.sla).map(a => { const av = avail(a.k, UI.bln); const f = faktor(av); const b = lumpsum(a.k, UI.bln); const bf = SEED.sla[a.k] && UI.bln<=9 ? SEED.sla[a.k].bf[UI.bln-1] : null;
       return {k:a.k, t:a.t, g:KELN[a.g], h:a.h, av, f, b, pot:av===null?0:a.h-b, bf, sel: bf===null||bf===undefined ? null : b-bf}; });
     const tb = rows.reduce((s,r)=>s+r.b,0), tp = rows.reduce((s,r)=>s+r.pot,0), tf = rows.reduce((s,r)=>s+(r.bf||0),0);
     h += `<div class="grid k4">${kpi('Biaya lumpsum setelah SLA', rp(tb), periodeTxt(), true)}${kpi('Potongan SLA', rp(tp), 'nilai penuh − biaya')}${kpi('Biaya menurut file SLA', rp(tf), 'selisih '+rp(tb-tf))}${kpi('Unit tanpa availability', num(rows.filter(r=>r.av===null).length), 'tidak ditagihkan bulan ini')}</div>`;
     h += `<div class="note">Biaya = harga per unit per bulan × faktor SLA (${FAKTOR().map(x=>'≥'+pct(x.b)+' → '+x.f).join(' · ')}). Availability kosong = tidak ditagihkan. ${canEdit()?'Klik sel availability untuk mengubah (dalam %).':''} Kolom "Selisih vs file" memeriksa perhitungan file Excel SLA lama.</div>`;
-    h += `<div class="card"><h3>Availability & biaya per unit · ${periodeTxt()}</h3>`+table('sla_in',[{k:'k',h:'Kode alat'},{k:'t',h:'Terminal'},{k:'g',h:'Kelompok'},{k:'h',h:'Harga/bulan',n:1,f:num},{k:'av',h:'Availability',n:1,f:(v,r)=>canEdit()&&(isPusat()||r.t===UI.rterm)&&!locked(r.t,UI.bln)?`<input type="number" step="0.01" min="0" max="100" data-av="${r.k}" value="${v===null?'':(v*100).toFixed(2)}" style="width:80px;text-align:right">`:pct(v),x:r=>r.av},{k:'f',h:'Faktor',n:1,f:v=>v===null?'–':(v<1?pill(dec(v,2),'p-warn'):dec(v,2))},{k:'b',h:'Biaya setelah SLA',n:1,f:num},{k:'pot',h:'Potongan',n:1,f:num},{k:'bf',h:'Biaya di file SLA',n:1,f:num},{k:'sel',h:'Selisih vs file',n:1,f:v=>v===null?'–':Math.abs(v)>1?pill(num(v),'p-bad'):'0'}],rows,{sort:'pot',total:rs=>({h:rs.reduce((s,r)=>s+r.h,0),b:rs.reduce((s,r)=>s+r.b,0),pot:rs.reduce((s,r)=>s+r.pot,0),bf:rs.reduce((s,r)=>s+(r.bf||0),0)})})+`</div>`;
+    h += `<div class="card"><h3>Availability & biaya per unit · ${periodeTxt()}</h3>`+table('sla_in',[{k:'k',h:'Kode alat'},{k:'t',h:'Terminal'},{k:'g',h:'Kelompok'},{k:'h',h:'Harga/bulan',n:1,f:num},{k:'av',h:'Availability',n:1,f:(v,r)=>canEdit()&&(isPusat()||r.t===UI.rterm)&&!locked(r.t,UI.bln)?`<input type="text" inputmode="decimal" data-av="${r.k}" value="${v===null?'':(v*100).toFixed(2).replace('.',',')}" style="width:80px;text-align:right">`:pct(v),x:r=>r.av},{k:'f',h:'Faktor',n:1,f:v=>v===null?'–':(v<1?pill(dec(v,2),'p-warn'):dec(v,2))},{k:'b',h:'Biaya setelah SLA',n:1,f:num},{k:'pot',h:'Potongan',n:1,f:num},{k:'bf',h:'Biaya di file SLA',n:1,f:num},{k:'sel',h:'Selisih vs file',n:1,f:v=>v===null?'–':Math.abs(v)>1?pill(num(v),'p-bad'):'0'}],rows,{sort:'pot',total:rs=>({h:rs.reduce((s,r)=>s+r.h,0),b:rs.reduce((s,r)=>s+r.b,0),pot:rs.reduce((s,r)=>s+r.pot,0),bf:rs.reduce((s,r)=>s+(r.bf||0),0)})})+`</div>`;
   } else {
     const rows = []; terms.forEach(t => { const vals = [1,2,3,4,5,6,7,8,9].map(m => Object.values(ALAT).filter(a => a.t===t && a.sla).reduce((s,a)=>s+lumpsum(a.k,m),0)); rows.push({t, ...Object.fromEntries(vals.map((v,i)=>['m'+(i+1),v])), tot:vals.reduce((s,v)=>s+v,0)}); });
     h += `<div class="card"><h3>Biaya lumpsum per terminal per bulan</h3>`+table('sla_rek',[{k:'t',h:'Terminal'}].concat([1,2,3,4,5,6,7,8,9].map(m => ({k:'m'+m,h:BLN[m-1],n:1,f:v=>v?dec(v/1e6,0):'–',x:r=>r['m'+m]}))).concat([{k:'tot',h:'Total (Rp)',n:1,f:num}]),rows,{search:false,total:rs=>Object.fromEntries(['tot',...[1,2,3,4,5,6,7,8,9].map(m=>'m'+m)].map(k=>[k,rs.reduce((s,r)=>s+r[k],0)]))})+`<div class="muted" style="font-size:12px;margin-top:6px">Angka bulanan dalam juta Rupiah. Sebagian besar terminal baru memiliki availability Mei–Agustus.</div></div>`;
@@ -1663,8 +1672,50 @@ P.sla = () => {
   }
   return h;
 };
-P.sla.after = () => { drawTable('sla_in'); drawTable('sla_rek'); };
-document.addEventListener('change', e => { const i = e.target.closest('[data-av]'); if (!i) return; const k = i.dataset.av; const v = i.value===''?null:Math.max(0,Math.min(100,+i.value))/100; ST.avail[k+'|'+UI.bln] = v; if (CLOUD_ON) cloud.avail(k, UI.bln, v); logc('Ubah availability', `${k} · ${periodeTxt()} → ${v===null?'kosong':pct(v)}`); save(); render(); });
+P.sla.after = () => { drawTable('sla_in'); drawTable('sla_rek');
+  const f = document.getElementById('avF'); if (!f) return;
+  document.getElementById('avT').onchange = e => UI.avT = e.target.value;
+  const go = file => file.arrayBuffer().then(readXlsx).then(aoa => avPreview(aoa, file.name)).catch(e => toast('File tidak bisa dibaca: '+e.message));
+  f.onchange = () => { if (f.files[0]) go(f.files[0]); f.value = ''; };
+  const dz = f.closest('.drop'); dz.ondragover = e => { e.preventDefault(); dz.classList.add('on'); }; dz.ondragleave = () => dz.classList.remove('on'); dz.ondrop = e => { e.preventDefault(); dz.classList.remove('on'); if (e.dataTransfer.files[0]) go(e.dataTransfer.files[0]); }; };
+let AVPEND = null;
+function avPreview(aoa, fname){
+  const out = document.getElementById('avRes'); const t = document.getElementById('avT').value, m = +document.getElementById('avB').value;
+  const hi = aoa.findIndex(r => r.some(c => /CODE ALAT/i.test(String(c||''))) && r.some(c => /AVAILABILITY/i.test(String(c||''))));
+  if (hi < 0) { out.innerHTML = `<div class="warnbox" style="margin-top:10px">Kolom "Code Alat" dan "Availability Contract" tidak ditemukan. Pastikan ini file REPORT PERFORMANCE dari SIGAP.</div>`; return; }
+  const H = aoa[hi].map(c => String(c||'').trim().toUpperCase()); const col = re => H.findIndex(h => re.test(h));
+  const cK = col(/^CODE ALAT/), cN = col(/^NAMA ALAT/), cA = col(/AVAILABILITY/), cJ = col(/^JAM OPERASI/), cS = col(/^SITE/);
+  const pnum = v => { if (v===null||v===undefined||v==='') return null; if (typeof v==='number') return v; const x = String(v).replace('%','').trim().replace(/\./g, m => m).replace(',', '.'); return isNaN(+x) ? null : +x; };
+  const rows = [];
+  aoa.slice(hi+1).forEach(r => { const code = String(r[cK]||'').trim(); if (!code) return;
+    let av = pnum(r[cA]); if (av===null) return; if (typeof r[cA]==='number' && av <= 1.0001) av = av*100;   // sel Excel ber-format % disimpan 0–1
+    const nama = String(r[cN]||'').trim(); const k = resolve('SLA', t, code) || resolve('SLA', t, nama) || autoMatch(t, code) || autoMatch(t, nama);
+    const old = k ? avail(k, m) : null; const jam = cJ>=0 ? pnum(r[cJ]) : null;
+    rows.push({code, nama, av: Math.max(0, Math.min(100, av))/100, jam, k, old, site: cS>=0 ? String(r[cS]||'') : ''}); });
+  rows.sort((a,b) => (a.k?1:0) - (b.k?1:0));   // yang belum dikenali tampil paling atas
+  AVPEND = {t, m, rows, fname};
+  const nOk = rows.filter(r => r.k).length, nNo = rows.length - nOk;
+  const site = rows[0]?.site || ''; const siteWarn = site && TERMS.find(x => x.k===t) && !site.toUpperCase().includes((TERMS.find(x => x.k===t).sla||'').split(' ').pop()) ? `<div class="warnbox">Site di file: <b>${esc(site)}</b>. Pastikan terminal yang dipilih (${t}) sudah benar.</div>` : '';
+  out.innerHTML = `<div class="card" style="margin-top:12px;background:#fbfcfe"><h3>Pratinjau: ${esc(fname)} <small>${t} · ${BLN[m-1]} ${YEAR}</small></h3>${siteWarn}
+    <div class="row" style="gap:8px;margin-bottom:8px">${pill(nOk+' alat dikenali','p-ok')} ${nNo ? pill(nNo+' belum dikenali — pilih kodenya atau biarkan dilewati','p-warn') : ''}</div>
+    <div class="tw" style="max-height:440px"><table><tr><th>Code Alat (SIGAP)</th><th>Nama alat</th><th>Kode baku</th><th class="n">Availability baru</th><th class="n">Sebelumnya</th><th class="n">Faktor</th><th class="n">Jam operasi</th></tr>`+
+    rows.map((r,i) => `<tr><td>${esc(r.code)}</td><td class="muted" style="white-space:nowrap">${esc(r.nama)}</td><td>${r.k ? `<b>${r.k}</b>${ALAT[r.k] && !ALAT[r.k].sla ? ' <span class="muted" style="font-size:11px">(di luar SLA)</span>' : ''}` : `<select data-avk="${i}" style="min-width:220px"><option value="">— lewati —</option>${alatOptions(t, r.code, '')}</select>`}</td>
+      <td class="n"><b>${dec(r.av*100,2)}%</b></td><td class="n muted">${r.old===null||r.old===undefined ? '–' : dec(r.old*100,2)+'%'}</td><td class="n">${faktor(r.av)}</td><td class="n">${r.jam===null ? '–' : num(r.jam)}</td></tr>`).join('')+`</table></div>
+    <div class="row" style="margin-top:10px"><button id="avOk">Simpan availability</button><button class="ghost" id="avNo">Batal</button><span class="muted" style="font-size:12px">Nilai yang sudah ada untuk alat yang sama di ${BLN[m-1]} akan diganti. Pilihan kode di kolom "Kode baku" diingat untuk upload berikutnya.</span></div></div>`;
+  out.querySelectorAll('[data-avk]').forEach(s => s.onchange = () => { AVPEND.rows[+s.dataset.avk].pick = s.value || null; });
+  document.getElementById('avNo').onclick = () => { AVPEND = null; out.innerHTML = ''; };
+  document.getElementById('avOk').onclick = () => {
+    const P = AVPEND; if (locked(P.t, P.m)) { toast(`Periode ${BLN[P.m-1]} ${P.t} terkunci.`); return; }
+    const withEhm = document.getElementById('avEhm').checked; let n = 0, nE = 0; const ehmPut = [];
+    P.rows.forEach(r => { const k = r.k || r.pick; if (!k) return;
+      if (!r.k && r.pick) { const na = {s:'SLA', t:P.t, n:r.code, k:r.pick, y:'Manual', m:'Upload report performance', st:isPusat()?'disetujui':'usulan', by:CLOUD_ON?(cloud.profile?.email||''):ROLES[UI.role]}; ST.aliasAdd.push(na); if (CLOUD_ON) cloud.alias(na); }
+      ST.avail[k+'|'+P.m] = r.av; if (CLOUD_ON) cloud.avail(k, P.m, r.av); n++;
+      if (withEhm && r.jam!==null && r.jam > 0 && !ehmBulan(k, P.m)) { const key = `${k}|${YEAR}|${P.m}`; const v = {jam:r.jam, bd:null, ket:'dari SIGAP Report Performance'}; ST.ehmBulan[key] = v; ehmPut.push([key, v]); nE++; } });
+    if (CLOUD_ON && ehmPut.length) cloud.ehmBulan(ehmPut);
+    logc('Upload availability', `${P.t} · ${BLN[P.m-1]} ${YEAR} · ${P.fname} · ${n} alat${nE?' · '+nE+' jam operasi EHM':''}`); save(); buildAlias(); rebuildData();
+    toast(`${n} availability tersimpan${nE?`, ${nE} jam operasi EHM diisi`:''}.`); AVPEND = null; UI.tab[UI.page] = 'input'; UI.bln = P.m; render(); };
+}
+document.addEventListener('change', e => { const i = e.target.closest('[data-av]'); if (!i) return; const k = i.dataset.av; const raw = i.value.trim().replace('%','').replace(',','.'); if (raw!=='' && isNaN(+raw)) { toast('Isi angka 0–100, mis. 98,66'); return; } const v = raw===''?null:Math.max(0,Math.min(100,+raw))/100; ST.avail[k+'|'+UI.bln] = v; if (CLOUD_ON) cloud.avail(k, UI.bln, v); logc('Ubah availability', `${k} · ${periodeTxt()} → ${v===null?'kosong':pct(v)}`); save(); render(); });
 
 /* ---------- Analisa ---------- */
 P.analisa = () => {
