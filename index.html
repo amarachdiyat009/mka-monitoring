@@ -231,6 +231,7 @@ details.sd{padding:12px 16px}details.sd>summary{list-style:none;cursor:pointer}d
 @media(max-width:1250px){.hm-g3.hm-g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.hm-g3.hm-g4{grid-template-columns:1fr}}
 .hm-g3.hm-g4.hm-g5{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}.hm-g5 .hm-row{flex-wrap:wrap}.hm-g5 .spark{width:70px;height:28px}
+.hm-tg{display:inline-block;margin-top:8px;padding:2px 0;border:0;background:none;box-shadow:none;color:#0f766e;font-size:12px;font-weight:600;cursor:pointer}.hm-tg:hover{text-decoration:underline;background:none}.hm-hide .hm-det{display:none}
 </style>
 </head>
 <body>
@@ -855,6 +856,7 @@ P.beranda = () => {
   return h;
 };
 P.beranda.after = () => {
+  document.querySelectorAll('[data-hmtg]').forEach(b => b.onclick = () => { UI.hmOpen = !UI.hmOpen; const g = document.getElementById('hmEff'); if (g) g.classList.toggle('hm-hide', !UI.hmOpen); document.querySelectorAll('[data-hmtg]').forEach(x => x.textContent = UI.hmOpen ? 'Sembunyikan rincian ▴' : 'Rincian ▾'); });
   const sdb = document.getElementById('sdBox'); if (sdb) sdb.ontoggle = () => { UI.sdOpen = sdb.open; const u = sdb.querySelector('.sd-more u'); if (u) u.textContent = sdb.open ? 'Sembunyikan' : 'Lihat detail'; };
   document.querySelectorAll('[data-am]').forEach(b => b.onclick = () => { UI.amM = b.dataset.am; UI.amAll = false; render(); });
   document.querySelectorAll('[data-amk]').forEach(b => b.onclick = () => { UI.amK = b.dataset.amk; UI.amAll = false; render(); });
@@ -1007,13 +1009,13 @@ function dirHero(terms, ms, R){
   const eff = (l, c, key, den, fmt) => { const ok = SK[den] > 0 && SK[key==='B'?'bTot':'lTot'] > 0;
     return `<div class="hm-card hm-e"><div class="hm-l">${l}</div><div class="hm-row"><div class="hm-v sm">${c.val}</div>${c.sp}</div><div class="hm-d">${c.dl}</div>`+
       (ok ? `<div class="hm-bar sm">${G.map(g => SK[key][g] > 0 ? `<span style="flex:${SK[key][g]};background:${KCOLX(g)}" title="${KSHORT[g]}: ${fmt(SK[key][g]/SK[den])}"></span>` : '').join('')}</div>
-        <div class="hm-parts">${G.filter(g => SK[key][g] > 0.5).map(g => `<span><i style="background:${KCOLX(g)}"></i>${KSHORT[g]} <b>${fmt(SK[key][g]/SK[den])}</b></span>`).join('')}</div>` : '') + `</div>`; };
+        <button type="button" class="hm-tg" data-hmtg>${UI.hmOpen?'Sembunyikan rincian ▴':'Rincian ▾'}</button><div class="hm-det"><div class="hm-parts">${G.filter(g => SK[key][g] > 0.5).map(g => `<span><i style="background:${KCOLX(g)}"></i>${KSHORT[g]} <b>${fmt(SK[key][g]/SK[den])}</b></span>`).join('')}</div></div>` : '') + `</div>`; };
   const rT = tot.dTeu ? tot.rev/tot.dTeu : 0, bT = SK.teu ? SK.bTot/SK.teu : 0;
   const revCard = `<div class="hm-card hm-e"><div class="hm-l">Pendapatan per TEUs</div><div class="hm-row"><div class="hm-v sm">${cRT.val}</div>${cRT.sp}</div><div class="hm-d">${cRT.dl}</div>`+
     (rT ? `<div class="hm-bar sm">${tot.revD>0?`<span style="flex:${tot.revD};background:${KCOL.DERMAGA}"></span>`:''}${tot.revL>0?`<span style="flex:${tot.revL};background:${KCOL.LAPANGAN}"></span>`:''}</div>
-      <div class="hm-parts"><span><i style="background:${KCOL.DERMAGA}"></i>Stevedoring <b>Rp ${num(Math.round(tot.revD/tot.dTeu))}</b></span><span><i style="background:${KCOL.LAPANGAN}"></i>Lift on/off <b>Rp ${num(Math.round(tot.revL/tot.dTeu))}</b></span></div>
-      ${bT ? `<div class="hm-parts" style="margin-top:6px">Margin per TEUs <b class="${rT-bT<0?'neg':'pos'}">${rT-bT<0?'−':'+'}Rp ${num(Math.round(Math.abs(rT-bT)))}</b></div>` : ''}` : '') + `</div>`;
-  h += `<div class="hm-g3 hm-g4 hm-g5 gap">${revCard}${eff('Biaya alat per TEUs', cT, 'B', 'teu', v => 'Rp '+num(Math.round(v)))}${eff('Biaya alat per box', cTB, 'B', 'box', v => 'Rp '+num(Math.round(v)))}${eff('BBM per TEUs', cLT, 'L', 'teu', v => dec(v,2)+' L')}${eff('BBM per box', cLB, 'L', 'box', v => dec(v,2)+' L')}</div>`;
+      <button type="button" class="hm-tg" data-hmtg>${UI.hmOpen?'Sembunyikan rincian ▴':'Rincian ▾'}</button><div class="hm-det"><div class="hm-parts"><span><i style="background:${KCOL.DERMAGA}"></i>Stevedoring <b>Rp ${num(Math.round(tot.revD/tot.dTeu))}</b></span><span><i style="background:${KCOL.LAPANGAN}"></i>Lift on/off <b>Rp ${num(Math.round(tot.revL/tot.dTeu))}</b></span></div>
+      ${bT ? `<div class="hm-parts" style="margin-top:6px">Margin per TEUs <b class="${rT-bT<0?'neg':'pos'}">${rT-bT<0?'−':'+'}Rp ${num(Math.round(Math.abs(rT-bT)))}</b></div>` : ''}</div>` : '') + `</div>`;
+  h += `<div class="hm-g3 hm-g4 hm-g5 gap ${UI.hmOpen?'':'hm-hide'}" id="hmEff">${revCard}${eff('Biaya alat per TEUs', cT, 'B', 'teu', v => 'Rp '+num(Math.round(v)))}${eff('Biaya alat per box', cTB, 'B', 'box', v => 'Rp '+num(Math.round(v)))}${eff('BBM per TEUs', cLT, 'L', 'teu', v => dec(v,2)+' L')}${eff('BBM per box', cLB, 'L', 'box', v => dec(v,2)+' L')}</div>`;
   h += `<div class="hm-note">Pendapatan per TEUs = stevedoring + lift on/off ÷ throughput dermaga. Biaya & BBM per TEUs/box = biaya atau liter semua alat (dermaga + lapangan + bantu) ÷ throughput dermaga ${num(SK.teu)} TEUs · ${num(SK.box)} box. Genset dipisahkan. Garis kecil = tren ${sm.length} bulan (${BLN[sm[0]-1]}–${BLN[end-1]}); ▲▼ hijau membaik, merah memburuk.</div>`;
   return h;
 }
